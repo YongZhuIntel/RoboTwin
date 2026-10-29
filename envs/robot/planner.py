@@ -26,6 +26,7 @@ try:
     import yaml
     from curobo.util import logger
     logger.setup_logger(level="error", logger_name="curobo")
+    CUROBO_AVAILABLE = True
 
     class CuroboPlanner:
 
@@ -274,6 +275,10 @@ except Exception as e:
     print('[planner.py]: Something wrong happened when importing CuroboPlanner! Please check if Curobo is installed correctly. If the problem still exists, you can install Curobo from https://github.com/NVlabs/curobo manually.')
     print('Exception traceback:')
     traceback.print_exc()
+    CUROBO_AVAILABLE = False
+
+    class CuroboPlanner:
+        """Placeholder so that imports and isinstance checks keep working without Curobo."""
 
 
 # ********************** MplibPlanner **********************
@@ -432,3 +437,16 @@ class MplibPlanner:
         res["per_step"] = per_step  # dis per step
         res["result"] = vals
         return res
+
+
+class MplibFallbackPlanner(MplibPlanner):
+    """
+    Replaces CuroboPlanner when Curobo is unavailable (it needs CUDA). Gripper planning and TOPP work,
+    arm path planning always reports failure: scripted expert demos fail, qpos policy evaluation runs.
+    """
+
+    def plan_path(self, *args, **kwargs):
+        return {"status": "Fail"}
+
+    def plan_batch(self, curr_joint_pos, target_gripper_pose_list, *args, **kwargs):
+        return {"status": np.array(["Failure"] * len(target_gripper_pose_list), dtype=object)}

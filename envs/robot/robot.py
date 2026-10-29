@@ -1,7 +1,7 @@
 import sapien.core as sapien
 import numpy as np
 import pdb
-from .planner import MplibPlanner
+from .planner import CUROBO_AVAILABLE, MplibFallbackPlanner, MplibPlanner
 import numpy as np
 import toppra as ta
 import math
@@ -264,7 +264,13 @@ class Robot:
             abs_left_curobo_yml_path = abs_left_curobo_yml_path.replace("curobo.yml", "curobo_left.yml")
             abs_right_curobo_yml_path = abs_right_curobo_yml_path.replace("curobo.yml", "curobo_right.yml")
 
-        if not self.communication_flag:
+        if not CUROBO_AVAILABLE:
+            self.communication_flag = False
+            self.left_planner = MplibFallbackPlanner(self.left_urdf_path, self.left_srdf_path, self.left_move_group,
+                                                     self.left_entity_origion_pose, self.left_entity, scene=scene)
+            self.right_planner = MplibFallbackPlanner(self.right_urdf_path, self.right_srdf_path, self.right_move_group,
+                                                      self.right_entity_origion_pose, self.right_entity, scene=scene)
+        elif not self.communication_flag:
             self.left_planner = CuroboPlanner(self.left_entity_origion_pose,
                                               self.left_arm_joints_name,
                                               [joint.get_name() for joint in self.left_entity.get_active_joints()],

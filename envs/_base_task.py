@@ -211,7 +211,8 @@ class Base_Task(gym.Env):
         # give renderer to sapien sim
         self.engine.set_renderer(self.renderer)
 
-        sapien.render.set_camera_shader_dir("rt")
+        # ray tracing crashes the Intel Mesa driver, set ROBOTWIN_CAMERA_SHADER=default to rasterize
+        sapien.render.set_camera_shader_dir(os.environ.get("ROBOTWIN_CAMERA_SHADER", "rt"))
         sapien.render.set_ray_tracing_samples_per_pixel(32)
         sapien.render.set_ray_tracing_path_depth(8)
         sapien.render.set_ray_tracing_denoiser("oidn")
@@ -1200,6 +1201,9 @@ class Base_Task(gym.Env):
             target_dis=grasp_dis,
             contact_point_id=contact_point_id,
         )
+        if pre_grasp_pose is None or grasp_pose is None:  # no reachable grasp pose
+            self.plan_success = False
+            return None, []
         if pre_grasp_pose == grasp_pose:
             return arm_tag, [
                 Action(arm_tag, "move", target_pose=pre_grasp_pose),

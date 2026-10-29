@@ -159,7 +159,7 @@ def main(usr_args):
 
     st_seed = 100000 * (1 + seed)
     suc_nums = []
-    test_num = 100
+    test_num = int(usr_args.get("test_num", 100))  # number of evaluated episodes, e.g. --overrides test_num 1
     topk = 1
 
     model = get_model(usr_args)
@@ -197,7 +197,8 @@ def eval_policy(task_name,
     print(f"\033[34mTask Name: {args['task_name']}\033[0m")
     print(f"\033[34mPolicy Name: {args['policy_name']}\033[0m")
 
-    expert_check = True
+    # ROBOTWIN_EXPERT_CHECK=0 skips the expert solvability check, e.g. when Curobo (CUDA) is unavailable
+    expert_check = os.environ.get("ROBOTWIN_EXPERT_CHECK", "1") != "0"
     TASK_ENV.suc = 0
     TASK_ENV.test_num = 0
 
@@ -242,6 +243,11 @@ def eval_policy(task_name,
                 args["render_freq"] = render_freq
                 print("error occurs !")
                 continue
+        else:
+            # still run the scripted demo once to get the instruction info, its success is not required
+            TASK_ENV.setup_demo(now_ep_num=now_id, seed=now_seed, is_test=True, **args)
+            episode_info = TASK_ENV.play_once()
+            TASK_ENV.close_env()
 
         if (not expert_check) or (TASK_ENV.plan_success and TASK_ENV.check_success()):
             succ_seed += 1
@@ -279,7 +285,7 @@ def eval_policy(task_name,
                     "-pix_fmt",
                     "yuv420p",
                     "-vcodec",
-                    "libx264",
+                    "libopenh264",
                     "-crf",
                     "23",
                     f"{TASK_ENV.eval_video_path}/episode{TASK_ENV.test_num}.mp4",

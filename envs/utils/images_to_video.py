@@ -34,7 +34,7 @@ def images_to_video(imgs: np.ndarray, out_path: str, fps: float = 30.0, is_rgb: 
             "-pix_fmt",
             "yuv420p",
             "-vcodec",
-            "libx264",
+            "libopenh264",
             "-crf",
             "23",
             f"{out_path}",

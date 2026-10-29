@@ -240,7 +240,7 @@ def main(usr_args):
 
     policy_conda_env = usr_args.get("policy_conda_env", None)
 
-    get_model = eval_function_decorator(policy_name, "get_model", conda_env=policy_conda_env)
+    #get_model = eval_function_decorator(policy_name, "get_model", conda_env=policy_conda_env)
 
     with open(f"./task_config/{task_config}.yml", "r", encoding="utf-8") as f:
         args = yaml.load(f.read(), Loader=yaml.FullLoader)
