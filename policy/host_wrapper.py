@@ -27,7 +27,15 @@ def _default_demo_path(usr_args: dict) -> Path:
     ).resolve()
 
 
-def _load_demo_frames(path: Path) -> dict:
+def _resample_indices(count: int, source_fps: int, target_fps: int) -> np.ndarray:
+    # Must match resample_indices in HOST policy_training/scripts/prepare_robotwin_xpu_data.py,
+    # which resampled every training episode (and its demonstration peers).
+    if count < 2 or not 1 <= target_fps <= source_fps:
+        raise ValueError("Need at least two frames and 1 <= target_fps <= source_fps")
+    return np.unique(np.rint(np.arange(0, count - 1 + 1e-8, source_fps / target_fps)).astype(int))
+
+
+def _load_demo_frames(path: Path, source_fps: int, target_fps: int) -> dict:
     import h5py
     from PIL import Image
 
@@ -35,9 +43,10 @@ def _load_demo_frames(path: Path) -> dict:
     with h5py.File(path, "r") as episode:
         for camera in ("head_camera", "left_camera", "right_camera"):
             images = episode[f"observation/{camera}/rgb"]
+            indices = _resample_indices(len(images), source_fps, target_fps)
             frames[camera] = []
-            for encoded in images:
-                with Image.open(BytesIO(bytes(encoded))) as image:
+            for index in indices:
+                with Image.open(BytesIO(bytes(images[index]))) as image:
                     frames[camera].append(np.array(image.convert("RGB")))
     lengths = [len(camera_frames) for camera_frames in frames.values()]
     if min(lengths) == 0 or len(set(lengths)) != 1:
@@ -46,8 +55,8 @@ def _load_demo_frames(path: Path) -> dict:
 
 
 class HostRobotwinClient:
-    def __init__(self, host: str, port: int, demo_hdf5: Path):
-        self._demo_frames = _load_demo_frames(demo_hdf5)
+    def __init__(self, host: str, port: int, demo_hdf5: Path, source_fps: int, target_fps: int):
+        self._demo_frames = _load_demo_frames(demo_hdf5, source_fps, target_fps)
         lingbot_root = os.environ.get(
             "LINGBOT_VLA_ROOT", "/llm/zhuyong/vla/lingbot-vla"
         )
@@ -81,8 +90,11 @@ def get_model(usr_args):
         )
     host = usr_args.get("host", "127.0.0.1")
     port = int(usr_args.get("port", 8080))
-    print(f"Connecting to HOST at {host}:{port}; demo={demo_hdf5}")
-    return HostRobotwinClient(host, port, demo_hdf5)
+    # Training data was resampled with these rates; the demo must use the same ones.
+    source_fps = int(usr_args.get("demo_source_fps", 30))
+    target_fps = int(usr_args.get("demo_target_fps", 24))
+    print(f"Connecting to HOST at {host}:{port}; demo={demo_hdf5} ({source_fps}->{target_fps} fps)")
+    return HostRobotwinClient(host, port, demo_hdf5, source_fps, target_fps)
 
 
 def reset_model(model):
