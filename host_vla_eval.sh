@@ -14,6 +14,7 @@ export MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE="${MESA_VK_DEVICE_SELECT_FORCE
 export VK_ADD_LAYER_PATH="${VK_ADD_LAYER_PATH:-/llm/zhuyong/RoboTwin/vk_layer_no_device_clock}"
 export VK_INSTANCE_LAYERS="${VK_INSTANCE_LAYERS:-VK_LAYER_robotwin_no_device_clock}"
 export ROBOTWIN_CAMERA_SHADER="${ROBOTWIN_CAMERA_SHADER:-default}"
+export ROBOTWIN_CAMERA_NEAR="${ROBOTWIN_CAMERA_NEAR:-0.1}"
 export ROBOTWIN_EXPERT_CHECK="${ROBOTWIN_EXPERT_CHECK:-0}"
 
 exec conda run --no-capture-output -n "${CONDA_ENV}" \

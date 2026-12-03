@@ -2,6 +2,7 @@ from ._base_task import Base_Task
 from .utils import *
 import sapien
 import math
+import os
 
 
 class lift_pot(Base_Task):
@@ -12,6 +13,11 @@ class lift_pot(Base_Task):
     def load_actors(self):
         self.model_name = "060_kitchenpot"
         self.model_id = np.random.randint(0, 2)
+        model_id = os.environ.get("ROBOTWIN_LIFT_POT_MODEL_ID")
+        if model_id is not None:
+            if model_id not in ("0", "1"):
+                raise ValueError(f"ROBOTWIN_LIFT_POT_MODEL_ID must be 0 or 1, got {model_id!r}")
+            self.model_id = int(model_id)
         self.pot = rand_create_sapien_urdf_obj(
             scene=self,
             modelname=self.model_name,

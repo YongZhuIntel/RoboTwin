@@ -69,6 +69,12 @@ def main(usr_args):
     # checkpoint_num = usr_args['checkpoint_num']
     policy_name = usr_args["policy_name"]
     instruction_type = usr_args["instruction_type"]
+    fixed_instruction = os.environ.get("ROBOTWIN_FIXED_INSTRUCTION")
+    if fixed_instruction is not None:
+        fixed_instruction = fixed_instruction.strip()
+        if not fixed_instruction:
+            raise ValueError("ROBOTWIN_FIXED_INSTRUCTION must not be empty")
+        print(f"Using fixed instruction: {fixed_instruction}")
     save_dir = None
     video_save_dir = None
     video_size = None
@@ -170,7 +176,8 @@ def main(usr_args):
                                    st_seed,
                                    test_num=test_num,
                                    video_size=video_size,
-                                   instruction_type=instruction_type)
+                                   instruction_type=instruction_type,
+                                   fixed_instruction=fixed_instruction)
     suc_nums.append(suc_num)
 
     topk_success_rate = sorted(suc_nums, reverse=True)[:topk]
@@ -178,7 +185,11 @@ def main(usr_args):
     file_path = os.path.join(save_dir, f"_result.txt")
     with open(file_path, "w") as file:
         file.write(f"Timestamp: {current_time}\n\n")
-        file.write(f"Instruction Type: {instruction_type}\n\n")
+        if fixed_instruction is None:
+            file.write(f"Instruction Type: {instruction_type}\n\n")
+        else:
+            file.write(f"Instruction Type: fixed (sampled {instruction_type} ignored)\n")
+            file.write(f"Instruction: {fixed_instruction}\n\n")
         # file.write(str(task_reward) + '\n')
         file.write("\n".join(map(str, np.array(suc_nums) / test_num)))
 
@@ -193,7 +204,8 @@ def eval_policy(task_name,
                 st_seed,
                 test_num=100,
                 video_size=None,
-                instruction_type=None):
+                instruction_type=None,
+                fixed_instruction=None):
     print(f"\033[34mTask Name: {args['task_name']}\033[0m")
     print(f"\033[34mPolicy Name: {args['policy_name']}\033[0m")
 
@@ -263,6 +275,8 @@ def eval_policy(task_name,
         episode_info_list = [episode_info["info"]]
         results = generate_episode_descriptions(args["task_name"], episode_info_list, test_num)
         instruction = np.random.choice(results[0][instruction_type])
+        if fixed_instruction is not None:
+            instruction = fixed_instruction
         TASK_ENV.set_instruction(instruction=instruction)  # set language instruction
 
         if TASK_ENV.eval_video_path is not None:

@@ -78,7 +78,20 @@ class Camera:
         Add cameras and set camera parameters
             - Including four cameras: left, right, front, head.
         """
-        near, far = 0.1, 100
+        far = 100
+        near_value = os.environ.get("ROBOTWIN_CAMERA_NEAR", "0.1")
+        try:
+            near = float(near_value)
+        except ValueError as exc:
+            raise ValueError(
+                f"ROBOTWIN_CAMERA_NEAR must be a finite number in (0, {far}), got "
+                f"{near_value!r}"
+            ) from exc
+        if not math.isfinite(near) or not 0 < near < far:
+            raise ValueError(
+                f"ROBOTWIN_CAMERA_NEAR must be a finite number in (0, {far}), got "
+                f"{near_value!r}"
+            )
         camera_config_path = os.path.join(CONFIGS_PATH, "_camera_config.yml")
 
         assert os.path.isfile(camera_config_path), "task config file is missing"
